@@ -155,7 +155,7 @@ public class JFrogSyncClient implements AutoCloseable {
         }
     }
 
-    private String postAql(String aql) throws IOException, InterruptedException, SyncException {
+    private String postAql(String aql) throws IOException, InterruptedException, SyncException, AqlNotAvailableException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(config.url() + "/api/search/aql"))
                 .header("Content-Type", "text/plain")
