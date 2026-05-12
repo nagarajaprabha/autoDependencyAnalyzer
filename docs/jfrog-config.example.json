@@ -1,0 +1,19 @@
+{
+  "_comment": "Save this file as ~/.guardian/jfrog-config.json",
+  "_comment2": "Never commit this file — it contains credentials",
+
+  "url":         "https://mycompany.jfrog.io/artifactory",
+  "repoKey":     "libs-release",
+
+  "accessToken": "your-access-token-here",
+
+  "_comment_auth": "Use ONE of: accessToken, apiKey, or username+password",
+  "_apiKey":     "your-api-key-here",
+  "_username":   "your-username",
+  "_password":   "your-password",
+
+  "connectTimeoutSec": 10,
+  "readTimeoutSec":    30,
+  "retryMax":          3,
+  "verifySSL":         true
+}
