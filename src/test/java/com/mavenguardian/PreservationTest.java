@@ -6,7 +6,7 @@ import com.mavenguardian.model.AnalysisResult;
 import com.mavenguardian.model.GuardianKnowledgeBase;
 import com.mavenguardian.model.ParsedPom;
 import com.mavenguardian.model.PreservedSections;
-import io.github.nagaraja.mavenguardian.model.*;
+import com.mavenguardian.model.*;
 import com.mavenguardian.parser.PomParser;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
