@@ -96,6 +96,26 @@ Output:
 
 ---
 
+### `bom` — manage BOM files in JFrog Artifactory
+
+```bash
+# Publish a generated/migrated BOM POM as a Maven artifact
+java -jar guardian-analyzer.jar bom publish path/to/pom.xml.guardian \
+  --group-id com.mycompany.guardian --artifact-id order-service-bom --bom-version 1.4.0
+
+# Fetch a BOM POM back down from JFrog
+java -jar guardian-analyzer.jar bom fetch \
+  --group-id com.mycompany.guardian --artifact-id order-service-bom --bom-version 1.4.0 \
+  -o ./order-service-bom-1.4.0.pom
+```
+
+Both subcommands authenticate using the same `JFrogConfig` resolution as
+`sync` (env vars → system properties → `~/.guardian/jfrog-config.json`),
+and deploy/download artifacts at the standard Maven repository layout
+`{repoKey}/{groupId-as-path}/{artifactId}/{version}/{artifactId}-{version}.pom`.
+
+---
+
 ## CI Integration
 
 ```yaml
@@ -114,6 +134,21 @@ validate-boms:
     - java -jar guardian-analyzer.jar batch . 
   allow_failure: false
 ```
+
+### Jenkins pipeline
+
+The repo ships a declarative `Jenkinsfile` that accepts a list of git
+repositories as a build parameter, runs `guardian-analyzer` against each
+checkout, and — when migrating — can publish the resulting BOM POM to
+JFrog Artifactory via `bom publish`.
+
+Key parameters:
+- `REPOSITORIES` — one git URL per line (or comma-separated)
+- `ACTION` — `validate` | `analyze` | `migrate` | `batch`
+- `PUBLISH_BOM` / `BOM_GROUP_ID` / `BOM_VERSION` — publish migrated BOMs to JFrog
+
+It expects a Jenkins "Username with password" credential named
+`jfrog-artifactory` (password = JFrog access token) when `PUBLISH_BOM` is enabled.
 
 ---
 

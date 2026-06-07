@@ -9,6 +9,7 @@ import com.mavenguardian.model.GuardianKnowledgeBase;
 import com.mavenguardian.model.ParsedPom;
 import com.mavenguardian.parser.PomParser;
 import com.mavenguardian.report.ConsoleReporter;
+import com.mavenguardian.sync.JFrogBomClient;
 import com.mavenguardian.sync.KnowledgeBaseSync;
 import picocli.CommandLine;
 import picocli.CommandLine.*;
@@ -48,6 +49,7 @@ import java.util.concurrent.Callable;
                 GuardianCli.ValidateCommand.class,
                 GuardianCli.BatchCommand.class,
                 GuardianCli.SyncCommand.class,
+                GuardianCli.BomCommand.class,
                 CommandLine.HelpCommand.class
         }
 )
@@ -435,6 +437,102 @@ public class GuardianCli implements Callable<Integer> {
             }
             System.out.println();
             return 0;
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // BOM command — publish/fetch BOM POM files to/from JFrog
+    // ════════════════════════════════════════════════════════════════
+
+    @Command(name = "bom",
+             description = "Manage Guardian BOM (dependency-management POM) files in JFrog Artifactory.",
+             mixinStandardHelpOptions = true,
+             subcommands = {
+                     GuardianCli.BomPublishCommand.class,
+                     GuardianCli.BomFetchCommand.class
+             })
+    static class BomCommand implements Callable<Integer> {
+        @Override
+        public Integer call() {
+            CommandLine.usage(this, System.out);
+            return 0;
+        }
+    }
+
+    @Command(name = "publish",
+             description = "Upload a BOM POM file to JFrog Artifactory under Maven coordinates.",
+             mixinStandardHelpOptions = true)
+    static class BomPublishCommand implements Callable<Integer> {
+
+        @Parameters(index = "0", description = "Path to the BOM pom.xml to publish")
+        private Path bomFile;
+
+        @Option(names = {"-g", "--group-id"}, required = true, description = "BOM groupId, e.g. com.mycompany.guardian")
+        private String groupId;
+
+        @Option(names = {"-a", "--artifact-id"}, required = true, description = "BOM artifactId, e.g. bom-data")
+        private String artifactId;
+
+        @Option(names = {"-v", "--bom-version"}, required = true, description = "BOM version to publish, e.g. 1.4.0")
+        private String version;
+
+        @Override
+        public Integer call() {
+            JFrogConfig config;
+            try {
+                config = JFrogConfig.load();
+            } catch (JFrogConfig.JFrogConfigException e) {
+                System.err.println("✗ Configuration error:\n\n  " + e.getMessage() + "\n");
+                return 2;
+            }
+
+            try (JFrogBomClient client = new JFrogBomClient(config)) {
+                JFrogBomClient.BomCoordinates coords = client.publish(bomFile, groupId, artifactId, version);
+                System.out.printf("✔ Published BOM %s:%s:%s%n", coords.groupId(), coords.artifactId(), coords.version());
+                System.out.println("  → " + coords.url());
+                return 0;
+            } catch (JFrogBomClient.BomException e) {
+                System.err.println("✗ Publish failed: " + e.getMessage());
+                return 1;
+            }
+        }
+    }
+
+    @Command(name = "fetch",
+             description = "Download a BOM POM file from JFrog Artifactory to a local path.",
+             mixinStandardHelpOptions = true)
+    static class BomFetchCommand implements Callable<Integer> {
+
+        @Option(names = {"-g", "--group-id"}, required = true, description = "BOM groupId, e.g. com.mycompany.guardian")
+        private String groupId;
+
+        @Option(names = {"-a", "--artifact-id"}, required = true, description = "BOM artifactId, e.g. bom-data")
+        private String artifactId;
+
+        @Option(names = {"-v", "--bom-version"}, required = true, description = "BOM version to fetch, e.g. 1.4.0")
+        private String version;
+
+        @Option(names = {"-o", "--output"}, required = true, description = "Destination path for the downloaded BOM")
+        private Path output;
+
+        @Override
+        public Integer call() {
+            JFrogConfig config;
+            try {
+                config = JFrogConfig.load();
+            } catch (JFrogConfig.JFrogConfigException e) {
+                System.err.println("✗ Configuration error:\n\n  " + e.getMessage() + "\n");
+                return 2;
+            }
+
+            try (JFrogBomClient client = new JFrogBomClient(config)) {
+                Path dest = client.fetch(groupId, artifactId, version, output);
+                System.out.println("✔ Fetched BOM to: " + dest.toAbsolutePath());
+                return 0;
+            } catch (JFrogBomClient.BomException e) {
+                System.err.println("✗ Fetch failed: " + e.getMessage());
+                return 1;
+            }
         }
     }
 }
